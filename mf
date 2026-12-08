@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# MeshForge launcher. Uses the project's own venv - never the system Python.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="$HERE/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+  echo "MeshForge venv missing. Run: $HERE/scripts/setup.sh" >&2
+  exit 1
+fi
+exec "$PY" "$HERE/app/cli.py" "$@"

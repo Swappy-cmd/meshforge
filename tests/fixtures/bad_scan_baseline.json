@@ -1,0 +1,27 @@
+{
+  "_what": "Golden baseline for the reference BAD scan: JBL Clip 5, iPhone 13 Pro + KIRI Engine, 19 Sep 2026. Under-exposed, low-texture, drifted.",
+  "_source_sha256": "8835b2efe495e130bd7c42b8f6f2162e87dcc88c787b7b7e847f73bcbf1219fe",
+  "_source_zip": "~/Downloads/3DModel.zip",
+  "_project": "projects/jbl-clip-5-test",
+  "_units": "m",
+  "_why": "Pins the scan-quality metrics. If these numbers move, a metric implementation changed - not the scan, which is immutable.",
+  "expected_verdict": "FAIL",
+  "signals": {
+    "faces": 25000,
+    "diagonal_mm": 197.29,
+    "watertight": true,
+    "components": 1,
+    "genus": 3,
+    "drift_rel_pct": 4.44,
+    "drift_max_mm": 8.77,
+    "mirror_mean_mm": 2.34,
+    "mirror_p95_mm": 5.75,
+    "aspect_gt10_pct": 0.028,
+    "oversmoothed_pct": 2.8,
+    "mean_luminance": 53.6,
+    "median_luminance": 50.1,
+    "dark_fraction": 67.3,
+    "featureless_tiles": 38.2,
+    "dark_featureless": 20.4
+  }
+}

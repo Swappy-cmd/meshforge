@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeshForge</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <div id="top">
+    <div class="brand">Mesh<span>Forge</span></div>
+    <select id="projectSel" style="width:190px"></select>
+    <button id="newProject">New</button>
+    <button id="importBtn">Import mesh</button>
+    <input type="file" id="importFile" accept=".stl,.obj,.ply,.glb,.gltf,.off,.3mf" hidden>
+    <div class="spacer"></div>
+    <span id="headPill" class="pill">no revision</span>
+    <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    <button id="diagBtn" title="System diagnostics">Diagnostics</button>
+  </div>
+
+  <div id="left">
+    <div class="sec">
+      <h3>Project</h3>
+      <div id="projInfo" class="small muted">No project loaded.</div>
+    </div>
+
+    <div class="sec">
+      <h3>Reference photos</h3>
+      <div class="row">
+        <button id="addPhoto" style="flex:1">Add photos</button>
+        <input type="file" id="photoFile" accept="image/*" multiple hidden>
+      </div>
+      <div id="photoList" class="thumbs"></div>
+      <div class="small muted" style="margin-top:5px">
+        Click a photo to view it. 2D&rarr;3D correspondence is not resolved yet;
+        photos are stored as context for the planner.
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Scan / LiDAR</h3>
+      <div class="row">
+        <button id="addScan" style="flex:1">Add scan asset</button>
+        <input type="file" id="scanFile" hidden>
+      </div>
+      <div id="scanList" class="small"></div>
+      <div class="row" style="margin-top:6px">
+        <select id="reconBackend" style="flex:1"></select>
+      </div>
+      <div class="row">
+        <select id="reconUnits" style="width:74px">
+          <option value="m" selected>m</option>
+          <option value="cm">cm</option>
+          <option value="mm">mm</option>
+        </select>
+        <button id="reconBtn" style="flex:1">Reconstruct</button>
+      </div>
+      <div class="small muted" style="margin-top:4px">
+        ARKit exports metres. Reconstructed scale is never trusted &mdash;
+        calibrate afterwards.
+      </div>
+    </div>
+
+    <div class="sec" id="genSec">
+      <h3>Generate <span class="pill" style="color:var(--warn);border-color:var(--warn)">GENERATIVE</span></h3>
+      <div class="small" style="margin-bottom:6px"><b>Hunyuan3D 2MV</b> &mdash; 1&ndash;4 views &rarr; a plausible mesh.</div>
+      <div class="small muted" style="margin-bottom:6px;line-height:1.5">
+        &bull; geometry is <b>inferred</b>, not measured<br>
+        &bull; unseen surfaces are invented<br>
+        &bull; scale is <b>not metric</b> &mdash; calibrate before use<br>
+        &bull; validate printability before export<br>
+        &bull; image-only: no text prompt exists in this model
+      </div>
+      <div class="row wrap" id="genSlots">
+        <label class="small" style="width:48%">Front<input type="file" id="gFront" accept="image/*"></label>
+        <label class="small" style="width:48%">Back<input type="file" id="gBack" accept="image/*"></label>
+        <label class="small" style="width:48%">Left<input type="file" id="gLeft" accept="image/*"></label>
+        <label class="small" style="width:48%">Right<input type="file" id="gRight" accept="image/*"></label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <select id="gPreset" style="width:60%">
+          <option value="quality">Quality · Hunyuan3D-2mv · MULTI-VIEW (1–4) · ~21 s · 6 GB</option>
+          <option value="balanced">Balanced · Hunyuan3D-2mv · MULTI-VIEW · ~12 s · 6 GB</option>
+          <option value="high">High · Hunyuan3D-2.1 · SINGLE IMAGE (front only) · ~29 s · 8 GB</option>
+          <option value="fast">Fast · Hunyuan3D-2mv turbo · MULTI-VIEW · ~5 s · renders only</option>
+        </select>
+        <label class="small muted" style="width:38%">seed <input id="gSeed" type="number" value="0"></label>
+      </div>
+      <button id="genBtn" class="primary" style="width:100%;margin-top:6px">Generate mesh</button>
+      <div id="genStatus" class="small muted" style="margin-top:5px"></div>
+    </div>
+
+    <div class="sec">
+      <h3>Calibration</h3>
+      <div class="small muted" style="margin-bottom:6px">
+        Pick two points in <b>Measure</b> mode, type the real distance.
+      </div>
+      <div id="measureOut" class="small mono muted">no points picked</div>
+      <div class="row" style="margin-top:5px">
+        <input id="realDist" type="number" step="0.01" placeholder="142.5">
+        <select id="realUnit" style="width:70px">
+          <option>mm</option><option>cm</option><option>in</option>
+        </select>
+      </div>
+      <button id="calibBtn" style="width:100%" disabled>Apply calibration</button>
+    </div>
+  </div>
+
+  <div id="center">
+    <div id="viewport"></div>
+    <div id="rubber"></div>
+    <div id="hud">
+      <div>Size <b id="hudSize">&ndash;</b> mm</div>
+      <div>Faces <b id="hudFaces">&ndash;</b> &middot; Selected <b id="hudSel">0</b></div>
+      <div>Volume <b id="hudVol">&ndash;</b> &middot; Watertight <b id="hudWt">&ndash;</b></div>
+    </div>
+    <div id="viewtools">
+      <button id="fitBtn">Reset camera</button>
+      <button id="wireBtn">Wireframe</button>
+      <button id="shadeBtn" class="on">Shaded</button>
+      <button id="gridBtn" class="on">Grid</button>
+      <button id="ghostBtn" title="Show the before/after overlay">Compare</button>
+      <button id="hideBtn">Hide model</button>
+    </div>
+    <div id="modebar">
+      <button id="mOrbit" class="on">Orbit</button>
+      <button id="mBrush">Brush</button>
+      <button id="mRect">Rect</button>
+      <button id="mMeasure">Measure</button>
+      <span style="width:1px;background:var(--line);margin:0 3px"></span>
+      <label class="small muted" style="display:flex;align-items:center;gap:5px">
+        radius <input id="brushR" type="range" min="0" max="40" step="0.5"
+                     value="4" style="width:80px">
+        <span id="brushRV" class="mono">4</span>mm
+      </label>
+      <button id="selAll">All</button>
+      <button id="selInv">Invert</button>
+      <button id="selNone">Clear</button>
+    </div>
+    <div id="drag">Drop a mesh, photo, or scan here</div>
+    <div id="busy">Working&hellip;</div>
+  </div>
+
+  <div id="right">
+    <div class="sec">
+      <h3>Selection</h3>
+      <div id="selInfo" class="small muted">Nothing selected.</div>
+      <div class="row" style="margin-top:6px">
+        <input id="selLabel" placeholder="name this region, e.g. vent">
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Instruction</h3>
+      <textarea id="prompt" rows="3"
+        placeholder="Make this vent 20% larger"></textarea>
+      <div class="row" style="margin-top:6px">
+        <select id="prefer" style="width:118px">
+          <option value="model">Local model</option>
+          <option value="rules">Rules only</option>
+        </select>
+        <button id="planBtn" class="primary" style="flex:1">Plan edit</button>
+      </div>
+      <div class="row wrap small muted" style="margin-top:4px">
+        <span class="tag">20% larger</span>
+        <span class="tag">move 0.5 mm left</span>
+        <span class="tag">wall thickness 1.5 mm</span>
+        <span class="tag">0.4 mm clearance</span>
+        <span class="tag">remove this</span>
+        <span class="tag">fillet 1 mm</span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Edit plan <span id="plannerPill" class="pill">&ndash;</span></h3>
+      <div id="planbox" class="muted">No plan yet.</div>
+      <div class="row" style="margin-top:7px">
+        <button id="applyBtn" class="primary" style="flex:1" disabled>Accept</button>
+        <button id="rejectBtn" class="danger" style="flex:1" disabled>Reject</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Export</h3>
+      <div class="row">
+        <select id="expFmt" style="width:88px">
+          <option>stl</option><option>3mf</option>
+          <option>obj</option><option>ply</option><option>glb</option>
+        </select>
+        <button id="exportBtn" style="flex:1">Export</button>
+      </div>
+      <label class="small muted" style="display:block;margin-top:5px">
+        <input type="checkbox" id="expRepair" style="width:auto"> repair before export
+      </label>
+      <label class="small muted" style="display:block">
+        <input type="checkbox" id="expForce" style="width:auto"> export despite errors
+      </label>
+      <div id="expOut" class="small" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div>
+      <div class="panel-h">
+        Validation
+        <span class="spacer" style="flex:1"></span>
+        <button id="valBtn" style="padding:1px 7px;font-size:11px">Run</button>
+      </div>
+      <div id="validation" class="list small muted" style="padding:8px">
+        Not run yet.
+      </div>
+    </div>
+    <div>
+      <div class="panel-h">Explanation</div>
+      <div id="explain" class="explain muted">
+        Select a region, type an instruction, press <b>Plan edit</b>.
+      </div>
+    </div>
+    <div>
+      <div class="panel-h">Revisions</div>
+      <div id="revisions" class="list small muted" style="padding:8px">&ndash;</div>
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js",
+            "three/addons/":"./vendor/addons/"}}
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

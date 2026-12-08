@@ -1,0 +1,23 @@
+[project]
+name = "meshforge"
+version = "0.1.0"
+description = "Local-AI-assisted 3D reconstruction, editing and 3D-print preparation"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi", "uvicorn[standard]", "python-multipart", "pydantic", "httpx",
+  "lxml", "numpy", "scipy", "trimesh", "manifold3d", "shapely", "networkx",
+  "rtree", "pillow", "open3d",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio"]
+cad = ["cadquery"]          # parametric path, see docs/TODO.md
+mesh-extra = ["pymeshlab"]  # advanced remeshing / filters
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.setuptools]
+packages = ["app", "backend", "geometry", "models", "reconstruction",
+            "validation", "exports"]
