@@ -2,6 +2,9 @@
 
 Local-AI-assisted 3D reconstruction, editing and 3D-print preparation.
 
+![Photo of a real object → reconstructed, watertight, printable mesh](docs/photo-to-mesh.png)
+
+
 Capture → reconstruct → understand → **edit by instruction** → validate → print.
 
 Everything runs on this machine. Nothing is uploaded anywhere.
